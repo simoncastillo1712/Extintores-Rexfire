@@ -45,6 +45,27 @@
     </div>
   </div>
 
+  <!-- MEDIO DE PAGO (solo venta directa) -->
+  <div class="card mb-4 shadow-sm" id="cardMedioPago" style="display:none;">
+    <div class="card-header fw-semibold">Medio de pago <span class="text-danger">*</span></div>
+    <div class="card-body">
+      <div class="d-flex flex-wrap gap-4">
+        <div class="form-check">
+          <input class="form-check-input medio-pago" type="radio" name="medio_pago" id="pagoEfectivo" value="efectivo">
+          <label class="form-check-label fw-semibold" for="pagoEfectivo"><i class="bi bi-cash-coin"></i> Efectivo</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input medio-pago" type="radio" name="medio_pago" id="pagoTarjeta" value="tarjeta">
+          <label class="form-check-label fw-semibold" for="pagoTarjeta"><i class="bi bi-credit-card"></i> Tarjeta</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input medio-pago" type="radio" name="medio_pago" id="pagoTransferencia" value="transferencia">
+          <label class="form-check-label fw-semibold" for="pagoTransferencia"><i class="bi bi-bank"></i> Transferencia</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- VENDEDOR -->
   <div class="card mb-4 shadow-sm">
     <div class="card-header fw-semibold">Vendedor responsable</div>
@@ -467,8 +488,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Cambia el texto del botón según el modo elegido
   const btnTexto = document.getElementById('btnGuardarVentaTexto');
+  function toggleMedioPago() {
+    const directa = document.getElementById('modoDirecta').checked;
+    document.getElementById('cardMedioPago').style.display = directa ? '' : 'none';
+    document.querySelectorAll('.medio-pago').forEach(r => { r.required = directa; });
+  }
+  toggleMedioPago();
   document.querySelectorAll('input[name="modo"]').forEach(r => {
     r.addEventListener('change', function () {
+      toggleMedioPago();
       btnTexto.textContent = document.getElementById('modoDirecta').checked
         ? 'Guardar Venta'
         : 'Guardar Cotización';

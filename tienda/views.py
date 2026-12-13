@@ -746,6 +746,15 @@ def nueva_venta(request):
         modo = request.POST.get('modo', 'cotizacion')
         if modo not in ('cotizacion', 'directa'):
             modo = 'cotizacion'
+        medios_validos = [m for m, _ in Venta.MEDIOS_PAGO]
+        medio_pago = request.POST.get('medio_pago', '').strip()
+        if modo == 'directa' and medio_pago not in medios_validos:
+            messages.error(request, 'Indica el medio de pago: Efectivo, Tarjeta o Transferencia.')
+            return render(request, 'ventas/nueva.html', {
+                'clientes': Cliente.objects.all().order_by('razon_social'),
+                'productos': _productos_venta_ordenados(),
+                'vendedores': Vendedor.objects.filter(activo=True).order_by('nombre'),
+            })
 
         # Obtener o crear cliente
         cliente = None
@@ -837,6 +846,7 @@ def nueva_venta(request):
         venta = Venta(
             fecha=timezone.now(), total=total, tipo_documento=tipo_documento, origen='directo',
             estado='confirmada' if modo == 'directa' else 'cotizacion',
+            medio_pago=medio_pago if modo == 'directa' else None,
             id_cliente=cliente, id_vendedor=vendedor_obj,
         )
         venta.save()
@@ -949,6 +959,7 @@ def ver_cotizacion(request, venta_id):
         'total_con_despacho_neto': total_con_despacho_neto,
         'total_con_despacho_iva': total_con_despacho_iva,
         'total_con_despacho': total_con_despacho,
+        'medio_pago': venta.get_medio_pago_display() if venta.medio_pago else None,
         'es_cotizacion_pendiente': venta.es_cotizacion_pendiente,
         'cotizacion_vencida': venta.cotizacion_vencida,
         'fecha_vencimiento_cotizacion': venta.fecha_vencimiento_cotizacion,
@@ -964,6 +975,13 @@ def confirmar_venta(request, venta_id):
     if venta.estado == 'confirmada':
         messages.info(request, 'Esta venta ya estaba confirmada.')
         return redirect('ver_cotizacion', venta_id=venta.id_venta)
+
+    medio_pago = request.POST.get('medio_pago', '').strip()
+    if medio_pago not in [m for m, _ in Venta.MEDIOS_PAGO]:
+        messages.error(request, 'Indica el medio de pago para confirmar la venta.')
+        return redirect('ver_cotizacion', venta_id=venta.id_venta)
+    venta.medio_pago = medio_pago
+    venta.save(update_fields=['medio_pago'])
 
     detalles, _ = _separar_despacho(
         DetalleVenta.objects.filter(id_venta=venta).select_related('id_producto'))

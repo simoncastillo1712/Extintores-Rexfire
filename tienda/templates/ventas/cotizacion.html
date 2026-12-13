@@ -13,6 +13,12 @@
   <form method="post" action="{% url 'confirmar_venta' venta.id_venta %}" class="m-0"
         onsubmit="return confirm('¿Confirmar esta venta? Se generará la boleta/factura y se registrará la comisión del vendedor.');">
     {% csrf_token %}
+    <select name="medio_pago" class="form-select form-select-sm d-inline-block w-auto me-1" required aria-label="Medio de pago">
+      <option value="">Medio de pago…</option>
+      <option value="efectivo">Efectivo</option>
+      <option value="tarjeta">Tarjeta</option>
+      <option value="transferencia">Transferencia</option>
+    </select>
     <button type="submit" class="btn btn-success btn-sm">
       <i class="bi bi-check-circle-fill"></i> Confirmar Venta
     </button>
@@ -184,6 +190,7 @@
     <div class="{% if despacho_tipo == 'ninguno' %}col-12{% else %}col-md-6{% endif %}">
       <div class="cot-box">
         <h6 class="cot-section-title">DATOS DE PAGO</h6>
+        {% if medio_pago %}<p class="mb-1"><strong>Medio de pago utilizado: {{ medio_pago }}</strong></p>{% endif %}
         <p class="mb-1"><strong>Transferencia / Efectivo</strong> (sin recargo)</p>
         <p class="mb-1">Tarjeta de crédito / Redcompra: +1.5% adicional</p>
         <p class="mb-1"><strong>RUT:</strong> 77.995.139-1</p>

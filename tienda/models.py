@@ -211,6 +211,7 @@ class Venta(models.Model):
         ('por_pagar', 'Pendiente de pago'),
         ('confirmada', 'Venta confirmada'),
     ]
+    MEDIOS_PAGO = [('efectivo', 'Efectivo'), ('tarjeta', 'Tarjeta'), ('transferencia', 'Transferencia')]
     VALIDEZ_COTIZACION_DIAS = 7
 
     id_venta       = models.AutoField(primary_key=True)
@@ -219,6 +220,7 @@ class Venta(models.Model):
     tipo_documento = models.CharField(max_length=7)
     origen         = models.CharField(max_length=10, default='web', null=True, blank=True)
     estado         = models.CharField(max_length=12, choices=ESTADOS, default='confirmada')
+    medio_pago     = models.CharField(max_length=15, choices=MEDIOS_PAGO, null=True, blank=True)
     id_cliente     = models.ForeignKey(
         'Cliente', models.SET_NULL, db_column='id_cliente',
         null=True, blank=True, db_constraint=False, related_name='ventas_pendientes',
