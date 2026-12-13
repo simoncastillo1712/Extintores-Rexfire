@@ -1135,3 +1135,11 @@ section.my-5 {
   .navbar .navbar-nav { gap: .5rem; }
   .navbar .navbar-nav > form { display: flex; align-items: center; margin-left: .75rem; }
 }
+
+/* Navbar en móvil: separar los botones Nueva Venta y Salir del menú desplegado */
+@media (max-width: 991.98px) {
+  .navbar .navbar-nav > .btn,
+  .navbar .navbar-nav > form { margin-top: .6rem; }
+  .navbar .navbar-nav > form .btn { width: 100%; }
+  .navbar .navbar-nav > form:last-child { margin-bottom: .5rem; }
+}
