@@ -328,13 +328,13 @@ document.addEventListener('DOMContentLoaded', function () {
         card.classList.add('open');
         fab.classList.remove('pulse');
         if (badge) badge.style.opacity = '0';
-        sessionStorage.removeItem(SK);
         input.focus();
     }
 
     function closeWidget() {
         card.classList.remove('open');
-        sessionStorage.setItem(SK, '1');
+        // Recordar para siempre que el cliente lo cerró: no más auto-popup
+        try { localStorage.setItem(SK, '1'); } catch (e) {}
     }
 
     fab.addEventListener('click', function () {
@@ -385,7 +385,12 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // ── Auto-popup a los 15 segundos ────────────────
-    if (!sessionStorage.getItem(SK)) {
+    // Solo en el inicio, y solo si el cliente nunca lo ha cerrado.
+    // (El botón flotante sigue disponible para abrirlo manualmente.)
+    const enInicio = window.location.pathname === '/';
+    let yaCerrado = false;
+    try { yaCerrado = !!localStorage.getItem(SK); } catch (e) {}
+    if (enInicio && !yaCerrado) {
         setTimeout(function () {
             if (!card.classList.contains('open')) openWidget();
         }, 15000);
