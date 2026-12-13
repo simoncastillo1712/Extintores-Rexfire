@@ -24,7 +24,7 @@
           {{ compra.venta.fecha|date:"d/m/Y H:i" }}
         </span>
       </div>
-      <a href="{% url 'ver_cotizacion' compra.venta.id_venta %}?cliente_id={{ cliente.id_cliente }}"
+      <a href="{% url 'ver_cotizacion' compra.venta.id_venta %}"
          class="btn btn-sm btn-outline-primary" target="_blank">
         <i class="bi bi-printer"></i> Ver boleta
       </a>

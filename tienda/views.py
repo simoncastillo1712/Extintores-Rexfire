@@ -79,7 +79,8 @@ def _calcular_despacho(venta, despacho_det, neto):
     return None, 'sin_despacho'
 
 from .models import Categoria, Producto, Cliente, Proveedor, Venta, DetalleVenta, Boleta, Factura, Vendedor, VentaVendedor, ConversacionWhatsapp, ConversacionEstado, EtiquetaProducto, ConfiguracionEtiqueta, SeguimientoCliente
-from .forms import CategoriaForm, ProductoForm, ClienteForm, ProveedorForm, VendedorForm, ClientePerfilForm
+from .forms import CategoriaForm, ProductoForm, ClienteForm, ProveedorForm, VendedorForm, ClientePerfilForm, CompraRapidaForm
+from .acceso_cliente import buscar_cliente_por_rut, rut_formateado
 
 
 def _confirmar_venta(venta, cliente, vendedor_obj, neto):
@@ -810,8 +811,21 @@ def nueva_venta(request):
     })
 
 
+def _puede_ver_venta(request, venta):
+    """Personal con sesión, quien acaba de comprar (misma sesión) o el cliente dueño que entró por su enlace."""
+    if request.user.is_authenticated:
+        return True
+    if venta.id_venta in request.session.get('ventas_autorizadas', []):
+        return True
+    cliente_id = request.session.get('cliente_id')
+    return bool(cliente_id and VentaVendedor.objects.filter(id_venta=venta, id_cliente=cliente_id).exists())
+
+
 def ver_cotizacion(request, venta_id):
     venta = get_object_or_404(Venta, id_venta=venta_id)
+    if not _puede_ver_venta(request, venta):
+        messages.info(request, 'Para ver una boleta o cotización, pide tu enlace de acceso con tu correo o RUT.')
+        return redirect('cliente_login')
     detalles, despacho_det = _separar_despacho(
         DetalleVenta.objects.filter(id_venta=venta).select_related('id_producto'))
 
@@ -842,11 +856,10 @@ def ver_cotizacion(request, venta_id):
         cliente = factura.id_cliente
     elif venta.id_cliente:
         cliente = venta.id_cliente
-    elif request.GET.get('cliente_id'):
-        try:
-            cliente = Cliente.objects.get(id_cliente=int(request.GET['cliente_id']))
-        except (Cliente.DoesNotExist, ValueError):
-            pass
+    else:
+        vv = VentaVendedor.objects.filter(id_venta=venta).first()
+        if vv and vv.id_cliente:
+            cliente = Cliente.objects.filter(id_cliente=vv.id_cliente).first()
 
     despacho_neto, despacho_tipo = _calcular_despacho(venta, despacho_det, neto)
 
@@ -904,51 +917,6 @@ def confirmar_venta(request, venta_id):
 #  AUTENTICACIÓN Y COMPRA DE CLIENTES
 #####################################
 
-def cliente_login(request):
-    next_url = request.GET.get('next', reverse('checkout'))
-    error = None
-    if request.method == 'POST':
-        rut = request.POST.get('rut', '').strip()
-        if not rut:
-            error = 'Ingresa tu RUT para continuar.'
-        else:
-            try:
-                cliente = Cliente.objects.get(rut_cliente=rut)
-                request.session['cliente_id'] = cliente.id_cliente
-                request.session['cliente_nombre'] = cliente.razon_social
-                return redirect(next_url)
-            except Cliente.DoesNotExist:
-                qs = urlencode({'rut': rut, 'next': next_url})
-                return redirect(f"{reverse('cliente_registro')}?{qs}")
-    return render(request, 'clientes/cliente_login.html', {
-        'next': next_url,
-        'error': error,
-    })
-
-
-def cliente_registro(request):
-    next_url = request.GET.get('next', reverse('checkout'))
-    rut_inicial = request.GET.get('rut', '')
-    if request.method == 'POST':
-        form = ClienteForm(request.POST)
-        if form.is_valid():
-            cliente = form.save(commit=False)
-            if not cliente.fecha_registro:
-                cliente.fecha_registro = timezone.now()
-            cliente.save()
-            request.session['cliente_id'] = cliente.id_cliente
-            request.session['cliente_nombre'] = cliente.razon_social
-            messages.success(request, f'¡Bienvenido/a {cliente.razon_social}! Cuenta creada exitosamente.')
-            return redirect(next_url)
-        next_url = request.POST.get('next', next_url)
-    else:
-        form = ClienteForm(initial={'rut_cliente': rut_inicial})
-    return render(request, 'clientes/cliente_registro.html', {
-        'form': form,
-        'next': next_url,
-    })
-
-
 @require_POST
 def cliente_logout_view(request):
     request.session.pop('cliente_id', None)
@@ -957,11 +925,7 @@ def cliente_logout_view(request):
 
 
 def checkout(request):
-    cliente_id = request.session.get('cliente_id')
-    if not cliente_id:
-        return redirect(f"{reverse('cliente_login')}?next={reverse('checkout')}")
-
-    cliente = get_object_or_404(Cliente, id_cliente=cliente_id)
+    """Compra rápida: no exige cuenta. Se piden los datos mínimos en el mismo formulario."""
     carrito = request.session.get('carrito', {})
 
     if not carrito:
@@ -1011,10 +975,42 @@ def checkout(request):
     iva = round(neto * 0.19)
     total = neto + iva
 
+    # Si el cliente entró con su enlace, se precargan sus datos
+    cliente_sesion = None
+    if request.session.get('cliente_id'):
+        cliente_sesion = Cliente.objects.filter(id_cliente=request.session['cliente_id']).first()
     if request.method == 'POST':
+        form = CompraRapidaForm(request.POST)
+    elif cliente_sesion:
+        form = CompraRapidaForm(initial={
+            'razon_social': cliente_sesion.razon_social, 'rut_cliente': cliente_sesion.rut_cliente,
+            'email': cliente_sesion.email, 'telefono': cliente_sesion.telefono,
+            'direccion': cliente_sesion.direccion,
+        })
+    else:
+        form = CompraRapidaForm()
+
+    if request.method == 'POST' and form.is_valid():
         if not items:
             messages.error(request, 'No hay productos válidos en el carrito.')
             return redirect('ver_carrito')
+
+        datos = form.cleaned_data
+        # Si el RUT ya existe se usa ese cliente SIN modificar sus datos guardados
+        # (así nadie puede cambiar el correo de una cuenta ajena escribiendo su RUT).
+        cliente = buscar_cliente_por_rut(datos['rut_cliente'])
+        if cliente is None:
+            try:
+                cliente = Cliente.objects.create(
+                    rut_cliente=rut_formateado(datos['rut_cliente']),
+                    razon_social=datos['razon_social'],
+                    email=datos['email'],
+                    telefono=datos['telefono'],
+                    direccion=datos['direccion'] or None,
+                    fecha_registro=timezone.now(),
+                )
+            except IntegrityError:  # dos compras simultáneas con el mismo RUT nuevo
+                cliente = buscar_cliente_por_rut(datos['rut_cliente'])
 
         origen = request.session.pop('carrito_origen', 'web')
         venta = Venta(fecha=timezone.now(), total=total, tipo_documento='boleta', origen=origen)
@@ -1042,13 +1038,16 @@ def checkout(request):
         ).save()
 
         request.session['carrito'] = {}
+        # Quien compró puede ver su boleta durante esta sesión, sin cuenta
+        autorizadas = request.session.get('ventas_autorizadas', [])
+        request.session['ventas_autorizadas'] = (autorizadas + [venta.id_venta])[-20:]
         request.session.modified = True
 
         messages.success(request, '¡Compra confirmada! Aquí está tu boleta.')
-        return redirect(f"{reverse('ver_cotizacion', args=[venta.id_venta])}?cliente_id={cliente.id_cliente}")
+        return redirect('ver_cotizacion', venta_id=venta.id_venta)
 
     return render(request, 'carrito/checkout.html', {
-        'cliente': cliente,
+        'form': form,
         'items': items,
         'neto': neto,
         'iva': iva,

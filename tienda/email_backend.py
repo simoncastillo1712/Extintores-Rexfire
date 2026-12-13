@@ -21,6 +21,10 @@ class ResendEmailBackend(BaseEmailBackend):
                 'subject': msg.subject,
                 'text': msg.body,
             }
+            # Versión HTML (EmailMultiAlternatives); el texto plano va como respaldo
+            for contenido, mimetype in getattr(msg, 'alternatives', []):
+                if mimetype == 'text/html':
+                    payload['html'] = contenido
             if msg.cc:
                 payload['cc'] = list(msg.cc)
             if msg.bcc:

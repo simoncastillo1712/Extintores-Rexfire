@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<div class="row justify-content-center mt-4 mb-5">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm p-4 text-center">
+            <i class="bi bi-envelope-check-fill text-success" style="font-size:2.8rem;"></i>
+            <h3 class="fw-bold mt-2">Revisa tu correo</h3>
+            <p class="text-muted">Si encontramos una cuenta con esos datos, te enviamos un enlace de acceso. Vence en 1 hora.</p>
+            <p class="text-muted small">Si no lo ves, revisa la carpeta de spam. Si compraste con otro correo, prueba con él o con tu RUT.</p>
+            <a href="{% url 'inicio' %}" class="btn btn-outline-secondary mt-2">Volver al inicio</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

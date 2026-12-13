@@ -11,25 +11,28 @@
 
 <div class="row g-4">
 
-    <!-- Datos del cliente -->
+    <!-- Datos del cliente (compra rápida, sin crear cuenta) -->
     <div class="col-md-4">
         <div class="card shadow-sm h-100">
-            <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-person-fill text-primary"></i> Datos del cliente</span>
-                <a href="{% url 'cliente_login' %}?next={% url 'checkout' %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.75rem;">Cambiar</a>
+            <div class="card-header fw-semibold">
+                <i class="bi bi-person-fill text-primary"></i> Tus datos
             </div>
             <div class="card-body" style="font-size:0.9rem;">
-                <p class="mb-1"><strong>{{ cliente.razon_social }}</strong></p>
-                <p class="mb-1 text-muted">RUT: {{ cliente.rut_cliente }}</p>
-                {% if cliente.direccion %}
-                <p class="mb-1 text-muted"><i class="bi bi-geo-alt"></i> {{ cliente.direccion }}</p>
-                {% endif %}
-                {% if cliente.telefono %}
-                <p class="mb-1 text-muted"><i class="bi bi-telephone"></i> {{ cliente.telefono }}</p>
-                {% endif %}
-                {% if cliente.email %}
-                <p class="mb-0 text-muted"><i class="bi bi-envelope"></i> {{ cliente.email }}</p>
-                {% endif %}
+                {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold mb-1" for="{{ field.id_for_label }}">
+                        {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                    {% for error in field.errors %}<div class="text-danger" style="font-size:0.85rem;">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <p class="text-muted mb-0" style="font-size:0.78rem;">
+                    No necesitas crear una cuenta. Usamos tus datos solo para emitir tu boleta y contactarte.
+                    Para ver tus compras más adelante, <a href="{% url 'cliente_login' %}">pide tu enlace de acceso</a>.
+                </p>
             </div>
         </div>
     </div>
@@ -101,7 +104,7 @@
         </div>
 
         <!-- Confirmar -->
-        <form method="POST" class="mt-4 text-end">
+        <form method="POST" id="formCompra" class="mt-4 text-end">
             {% csrf_token %}
             <button type="submit" class="btn btn-success btn-lg px-5 fw-semibold">
                 <i class="bi bi-check-circle-fill"></i> Confirmar Compra

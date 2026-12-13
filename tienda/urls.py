@@ -1,12 +1,13 @@
 from django.urls import path, reverse_lazy
 from django.contrib.auth import views as auth_views
-from . import views
+from . import views, acceso_cliente
 
 urlpatterns = [
     # RECUPERAR CONTRASEÑA
     path('recuperar_contrasena/', auth_views.PasswordResetView.as_view(
         template_name='auth/password_reset_form.html',
         email_template_name='auth/password_reset_email.txt',
+        html_email_template_name='auth/password_reset_email.html',
         subject_template_name='auth/password_reset_subject.txt',
         success_url=reverse_lazy('password_reset_done'),
     ), name='password_reset'),
@@ -71,8 +72,9 @@ urlpatterns = [
     path('cotizacion/<int:venta_id>/confirmar/', views.confirmar_venta, name='confirmar_venta'),
 
     # AUTENTICACIÓN Y COMPRA DE CLIENTES
-    path('cliente/login/',    views.cliente_login,          name='cliente_login'),
-    path('cliente/registro/', views.cliente_registro,       name='cliente_registro'),
+    path('cliente/login/',    acceso_cliente.cliente_login,           name='cliente_login'),
+    path('cliente/acceso-enviado/', acceso_cliente.cliente_acceso_enviado, name='cliente_acceso_enviado'),
+    path('cliente/entrar/<str:token>/', acceso_cliente.cliente_entrar,    name='cliente_entrar'),
     path('cliente/logout/',   views.cliente_logout_view,    name='cliente_logout'),
     path('cliente/perfil/',   views.editar_perfil_cliente,  name='editar_perfil_cliente'),
     path('cliente/historial/', views.historial_compras,     name='historial_compras'),

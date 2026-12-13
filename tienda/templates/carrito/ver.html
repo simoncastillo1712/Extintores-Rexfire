@@ -85,15 +85,9 @@
                 <i class="bi bi-trash"></i> Vaciar carrito
             </button>
         </form>
-        {% if request.session.cliente_id %}
-            <a href="{% url 'checkout' %}" class="btn btn-success px-4">
-                <i class="bi bi-credit-card-fill"></i> Pagar
-            </a>
-        {% else %}
-            <a href="{% url 'cliente_login' %}?next={% url 'checkout' %}" class="btn btn-success px-4">
-                <i class="bi bi-person-fill me-1"></i> Identificarme y Pagar
-            </a>
-        {% endif %}
+        <a href="{% url 'checkout' %}" class="btn btn-success px-4">
+            <i class="bi bi-credit-card-fill"></i> Comprar ahora
+        </a>
     </div>
 </div>
 

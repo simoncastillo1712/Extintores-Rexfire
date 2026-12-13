@@ -128,6 +128,29 @@ class ProveedorForm(forms.ModelForm):
         return rut
 
 
+class CompraRapidaForm(forms.Form):
+    """Datos mínimos para comprar sin crear cuenta. Pertenece al <form id="formCompra"> del checkout."""
+    razon_social = forms.CharField(label='Nombre o razón social', max_length=100)
+    rut_cliente = forms.CharField(label='RUT', max_length=15, help_text='Ej: 12.345.678-9')
+    email = forms.EmailField(label='Correo electrónico', max_length=100)
+    telefono = forms.CharField(label='Teléfono', max_length=20)
+    direccion = forms.CharField(label='Dirección (opcional)', max_length=150, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.widget.attrs.update({'class': 'form-control', 'form': 'formCompra'})
+        self.fields['email'].widget.attrs['autocomplete'] = 'email'
+        self.fields['telefono'].widget.attrs['autocomplete'] = 'tel'
+
+    def clean_rut_cliente(self):
+        from .acceso_cliente import rut_valido
+        rut = self.cleaned_data['rut_cliente'].strip()
+        if not rut_valido(rut):
+            raise forms.ValidationError('El RUT no es válido. Revisa el número y el dígito verificador.')
+        return rut
+
+
 class ClientePerfilForm(forms.ModelForm):
     """Formulario para que el cliente edite sus propios datos (sin RUT)."""
     class Meta:
