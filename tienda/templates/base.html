@@ -10,7 +10,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=14">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=15">
 </head>
 
 <body>
@@ -20,9 +20,9 @@
             <nav class="navbar navbar-expand-lg custom-navbar">
                 <div class="container-fluid px-3">
                     <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{% url 'inicio' %}">
-                        <img src="{% static 'img/Logo sin fondo.png' %}" alt="Rexfire Logo" style="height:36px;"> Extintores Rexfire
+                        <img src="{% static 'img/Logo sin fondo.png' %}" alt="Extintores Rexfire" class="brand-logo"><span class="visually-hidden">Extintores Rexfire</span>
                     </a>
-                    <a href="{% url 'ver_carrito' %}" class="nav-cart-link ms-auto me-2 order-lg-last position-relative text-decoration-none" aria-label="Ver carrito">
+                    <a href="{% url 'ver_carrito' %}" class="nav-cart-link ms-auto me-3 order-lg-last position-relative text-decoration-none" aria-label="Ver carrito">
                         <i class="bi bi-cart3 fs-4"></i>
                         <span class="carrito-badge position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {% if not carrito_total_items_global %}d-none{% endif %}">{{ carrito_total_items_global }}</span>
                     </a>
