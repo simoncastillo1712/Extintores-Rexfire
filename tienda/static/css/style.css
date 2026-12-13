@@ -1118,3 +1118,20 @@ section.my-5 {
   .navbar .navbar-brand { margin-right: 0; }
   .navbar .brand-logo { height: 76px; }
 }
+
+/* Navbar en escritorio: carrito al final, separado y alineado con el resto del menú */
+@media (min-width: 992px) {
+  .navbar .container-fluid { flex-wrap: nowrap; align-items: center; }
+  .navbar .navbar-collapse { flex-grow: 1; }
+  .navbar .nav-cart-link {
+    margin: 0 0 0 1rem !important;
+    padding-left: 1rem;
+    border-left: 1px solid var(--border);
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+  }
+  .navbar .navbar-nav { flex-wrap: nowrap; white-space: nowrap; }
+  .navbar .navbar-nav { gap: .5rem; }
+  .navbar .navbar-nav > form { display: flex; align-items: center; margin-left: .75rem; }
+}
