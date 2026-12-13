@@ -136,16 +136,24 @@ EMAIL_PORT          = 587
 EMAIL_USE_TLS       = True
 EMAIL_HOST_USER     = os.getenv('EMAIL_HOST_USER',     '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-# Sin credenciales (ej. desarrollo local) los correos se imprimen en la consola
-EMAIL_BACKEND = (
-    'django.core.mail.backends.smtp.EmailBackend'
-    if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
-    else 'django.core.mail.backends.console.EmailBackend'
-)
+EMAIL_TIMEOUT       = 10  # evita que la página quede "girando" si el servidor de correo no responde
+RESEND_API_KEY      = os.getenv('RESEND_API_KEY', '')
+# Prioridad: Resend (HTTPS, funciona en Railway) > SMTP > consola (desarrollo local)
+if RESEND_API_KEY:
+    EMAIL_BACKEND = 'tienda.email_backend.ResendEmailBackend'
+elif EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 # Railway/Cloudflare terminan el HTTPS: sin esto los enlaces de correo salen con http://
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Enlace de "olvidé mi contraseña" válido por 1 hora
 PASSWORD_RESET_TIMEOUT = 3600
-DEFAULT_FROM_EMAIL  = f"Extintores REXFIRE <{os.getenv('EMAIL_HOST_USER', 'extintoresrexfire@gmail.com')}>"
+# Con Resend, definir DEFAULT_FROM_EMAIL con un correo del dominio verificado
+# (ej. "Extintores REXFIRE <no-responder@extintoresrexfire.cl>")
+DEFAULT_FROM_EMAIL  = os.getenv(
+    'DEFAULT_FROM_EMAIL',
+    f"Extintores REXFIRE <{os.getenv('EMAIL_HOST_USER', 'extintoresrexfire@gmail.com')}>",
+)
