@@ -36,7 +36,7 @@
                             </div>
                         </div>
                     </td>
-                    <td class="text-end">${{ item.producto.precio|clp }}</td>
+                    <td class="text-end">{% if item.gratis %}<span class="badge" style="background:#16a34a;color:#fff;">GRATIS</span>{% else %}${{ item.precio_unit|clp }}{% endif %}</td>
                     <td class="text-center">{{ item.cantidad }}</td>
                     <td class="text-end fw-semibold">${{ item.subtotal|clp }}</td>
                     <td class="text-end">

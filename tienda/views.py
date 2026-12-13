@@ -181,23 +181,51 @@ def listar_productos(request):
     }
     return render(request, 'productos/listar.html', contexto)
 
+CATS_EXTINTORES = ['PQS (Polvo Químico Seco)', 'CO2 (Dióxido de Carbono)']
+NOMBRES_SERVICIOS_REGALO = ['Instalación de extintores', 'Capacitación uso de extintores']
+
+
+def _lineas_carrito(request):
+    """Líneas del carrito con su precio real. Devuelve (lineas, neto, extintores_nuevos).
+
+    Los servicios de regalo (guardados en session['carrito_regalos']) valen $0 sin importar
+    el precio del catálogo, y solo mientras haya algún extintor nuevo en el carrito.
+    Si el cliente agregó además el mismo servicio por su cuenta, esa unidad se cobra.
+    """
+    carrito = request.session.get('carrito', {})
+    regalos = request.session.get('carrito_regalos', {})
+
+    filas = []
+    for pid, cantidad in carrito.items():
+        try:
+            producto = Producto.objects.select_related('id_categoria').get(id_producto=int(pid))
+            filas.append((str(pid), producto, int(cantidad)))
+        except (Producto.DoesNotExist, ValueError):
+            continue
+
+    extintores_nuevos = sum(
+        cant for _, p, cant in filas
+        if p.id_categoria and p.id_categoria.nombre in CATS_EXTINTORES
+    )
+
+    lineas, neto = [], 0
+    for pid, producto, cant in filas:
+        gratis = min(cant, int(regalos.get(pid, 0))) if extintores_nuevos > 0 else 0
+        pagadas = cant - gratis
+        if pagadas:
+            sub = producto.precio * pagadas
+            neto += sub
+            lineas.append({'producto': producto, 'cantidad': pagadas, 'precio_unit': producto.precio,
+                           'subtotal': sub, 'gratis': producto.precio == 0})
+        if gratis:
+            lineas.append({'producto': producto, 'cantidad': gratis, 'precio_unit': 0,
+                           'subtotal': 0, 'gratis': True})
+    return lineas, neto, extintores_nuevos
+
+
 def ver_carrito(request):
     carrito = request.session.get('carrito', {})
-    items = []
-    neto = 0
-
-    for producto_id, cantidad in carrito.items():
-        try:
-            producto = Producto.objects.get(id_producto=producto_id)
-            subtotal = producto.precio * int(cantidad)
-            neto += subtotal
-            items.append({
-                'producto': producto,
-                'cantidad': int(cantidad),
-                'subtotal': subtotal,
-            })
-        except Producto.DoesNotExist:
-            continue
+    items, neto, _ = _lineas_carrito(request)
 
     iva = round(neto * 0.19)
     total_con_iva = neto + iva
@@ -244,6 +272,35 @@ def agregar_al_carrito(request):
     })
 
 @require_POST
+def agregar_regalos(request):
+    """Concede los servicios de regalo (instalación y capacitación) por comprar extintores nuevos.
+
+    Se valida en el servidor: solo si hay extintores nuevos en el carrito y una sola vez.
+    El precio $0 lo aplica _lineas_carrito, no depende del precio del catálogo.
+    """
+    _, _, extintores_nuevos = _lineas_carrito(request)
+    if extintores_nuevos <= 0:
+        return JsonResponse({'ok': False, 'mensaje': 'No hay extintores nuevos en el carrito.'}, status=400)
+
+    carrito = request.session.get('carrito', {})
+    regalos = request.session.get('carrito_regalos', {})
+    agregados = []
+    for nombre in NOMBRES_SERVICIOS_REGALO:
+        producto = Producto.objects.filter(nombre=nombre).first()
+        if producto is None:
+            continue
+        pid = str(producto.id_producto)
+        if int(regalos.get(pid, 0)) >= 1:
+            continue  # ya concedido
+        regalos[pid] = 1
+        carrito[pid] = int(carrito.get(pid, 0)) + 1
+        agregados.append(nombre)
+    request.session['carrito'] = carrito
+    request.session['carrito_regalos'] = regalos
+    request.session.modified = True
+    return JsonResponse({'ok': True, 'agregados': agregados})
+
+@require_POST
 def eliminar_del_carrito(request, id):
     carrito = request.session.get('carrito', {})
     producto_id = str(id)
@@ -251,6 +308,7 @@ def eliminar_del_carrito(request, id):
     if producto_id in carrito:
         del carrito[producto_id]
         request.session['carrito'] = carrito
+        request.session.get('carrito_regalos', {}).pop(producto_id, None)
         request.session.modified = True
 
     return redirect('ver_carrito')
@@ -258,6 +316,7 @@ def eliminar_del_carrito(request, id):
 @require_POST
 def vaciar_carrito(request):
     request.session['carrito'] = {}
+    request.session['carrito_regalos'] = {}
     request.session.modified = True
     return redirect('ver_carrito')
 
@@ -932,28 +991,7 @@ def checkout(request):
         messages.warning(request, 'Tu carrito está vacío.')
         return redirect('ver_carrito')
 
-    CATS_EXTINTORES = ['PQS (Polvo Químico Seco)', 'CO2 (Dióxido de Carbono)']
-
-    items, neto = [], 0
-    for pid, cantidad in carrito.items():
-        try:
-            producto = Producto.objects.select_related('id_categoria').get(id_producto=int(pid))
-            sub = producto.precio * int(cantidad)
-            neto += sub
-            items.append({
-                'producto': producto,
-                'cantidad': int(cantidad),
-                'subtotal': sub,
-            })
-        except (Producto.DoesNotExist, ValueError):
-            continue
-
-    # Contar unidades de extintores NUEVOS (no recargas/recambios)
-    extintores_nuevos = sum(
-        item['cantidad'] for item in items
-        if item['producto'].id_categoria and
-        item['producto'].id_categoria.nombre in CATS_EXTINTORES
-    )
+    items, neto, extintores_nuevos = _lineas_carrito(request)
 
     # IDs de accesorios y servicios regalo para los modales
     gancho_id = senialetica_id = instalacion_id = capacitacion_id = None
@@ -1021,7 +1059,7 @@ def checkout(request):
                 id_venta=venta,
                 id_producto=item['producto'],
                 cantidad=item['cantidad'],
-                precio_unitario=item['producto'].precio,
+                precio_unitario=item['precio_unit'],
                 subtotal=item['subtotal'],
             ).save()
 
@@ -1038,6 +1076,7 @@ def checkout(request):
         ).save()
 
         request.session['carrito'] = {}
+        request.session['carrito_regalos'] = {}
         # Quien compró puede ver su boleta durante esta sesión, sin cuenta
         autorizadas = request.session.get('ventas_autorizadas', [])
         request.session['ventas_autorizadas'] = (autorizadas + [venta.id_venta])[-20:]

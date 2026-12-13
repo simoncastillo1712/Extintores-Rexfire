@@ -58,13 +58,13 @@
                         <tr>
                             <td>
                                 <strong>{{ item.producto.nombre }}</strong>
-                                {% if item.producto.precio == 0 %}
+                                {% if item.gratis %}
                                 <span class="badge ms-1" style="background:#16a34a;color:#fff;font-size:0.68rem;vertical-align:middle;">GRATIS</span>
                                 {% endif %}
                                 <div class="text-muted" style="font-size:0.78rem;">Precio neto + IVA</div>
                             </td>
                             <td class="text-center">{{ item.cantidad }}</td>
-                            <td class="text-end">${{ item.producto.precio|clp }}</td>
+                            <td class="text-end">${{ item.precio_unit|clp }}</td>
                             <td class="text-end fw-semibold">${{ item.subtotal|clp }}</td>
                         </tr>
                         {% endfor %}
@@ -248,14 +248,13 @@
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Agregando...';
 
             // 1. Gancho → 2. Señalética → 3. Instalación → 4. Capacitación (secuencial)
+            // Instalación y capacitación son REGALO: las concede el servidor a $0 (no son líneas normales)
             agregarAlCarrito('{{ gancho_id }}', {{ extintores_nuevos }})
                 .then(() => agregarAlCarrito('{{ senialetica_id }}', {{ extintores_nuevos }}))
-                {% if instalacion_id %}
-                .then(() => agregarAlCarrito('{{ instalacion_id }}', 1))
-                {% endif %}
-                {% if capacitacion_id %}
-                .then(() => agregarAlCarrito('{{ capacitacion_id }}', 1))
-                {% endif %}
+                .then(() => fetch('/carrito/regalos/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': getCsrf() }
+                }))
                 .then(function () {
                     // Ocultar modal 1 y mostrar modal regalo
                     bootstrap.Modal.getInstance(document.getElementById('modalAccesorios')).hide();

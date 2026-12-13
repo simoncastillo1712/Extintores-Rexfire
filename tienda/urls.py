@@ -38,6 +38,7 @@ urlpatterns = [
     path('logout_view', views.logout_view, name='logout_view'),
     path('carrito/', views.ver_carrito, name='ver_carrito'),
     path('carrito/agregar/', views.agregar_al_carrito, name='agregar_al_carrito'),
+    path('carrito/regalos/', views.agregar_regalos, name='agregar_regalos'),
     path('carrito/eliminar/<int:id>/', views.eliminar_del_carrito, name='eliminar_del_carrito'),
     path('carrito/vaciar/', views.vaciar_carrito, name='vaciar_carrito'),
     
