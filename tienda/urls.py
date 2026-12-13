@@ -1,7 +1,26 @@
-from django.urls import path
+from django.urls import path, reverse_lazy
+from django.contrib.auth import views as auth_views
 from . import views
 
 urlpatterns = [
+    # RECUPERAR CONTRASEÑA
+    path('recuperar_contrasena/', auth_views.PasswordResetView.as_view(
+        template_name='auth/password_reset_form.html',
+        email_template_name='auth/password_reset_email.txt',
+        subject_template_name='auth/password_reset_subject.txt',
+        success_url=reverse_lazy('password_reset_done'),
+    ), name='password_reset'),
+    path('recuperar_contrasena/enviado/', auth_views.PasswordResetDoneView.as_view(
+        template_name='auth/password_reset_done.html',
+    ), name='password_reset_done'),
+    path('recuperar_contrasena/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(
+        template_name='auth/password_reset_confirm.html',
+        success_url=reverse_lazy('password_reset_complete'),
+    ), name='password_reset_confirm'),
+    path('recuperar_contrasena/listo/', auth_views.PasswordResetCompleteView.as_view(
+        template_name='auth/password_reset_complete.html',
+    ), name='password_reset_complete'),
+
     path('whatsapp/webhook/', views.webhook_whatsapp, name='webhook_whatsapp'),
     path('agregar_rapido/<int:producto_id>/', views.agregar_rapido, name='agregar_rapido'),
     path('agregar_multiples/', views.agregar_multiples, name='agregar_multiples'),

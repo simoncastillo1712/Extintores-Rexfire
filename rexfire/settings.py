@@ -131,10 +131,21 @@ TWILIO_ACCOUNT_SID   = os.getenv('TWILIO_ACCOUNT_SID',   '')
 TWILIO_AUTH_TOKEN    = os.getenv('TWILIO_AUTH_TOKEN',     '')
 TWILIO_WHATSAPP_FROM = os.getenv('TWILIO_WHATSAPP_FROM',  '')
 
-EMAIL_BACKEND       = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST          = 'smtp.gmail.com'
 EMAIL_PORT          = 587
 EMAIL_USE_TLS       = True
 EMAIL_HOST_USER     = os.getenv('EMAIL_HOST_USER',     '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+# Sin credenciales (ej. desarrollo local) los correos se imprimen en la consola
+EMAIL_BACKEND = (
+    'django.core.mail.backends.smtp.EmailBackend'
+    if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
+    else 'django.core.mail.backends.console.EmailBackend'
+)
+
+# Railway/Cloudflare terminan el HTTPS: sin esto los enlaces de correo salen con http://
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Enlace de "olvidé mi contraseña" válido por 1 hora
+PASSWORD_RESET_TIMEOUT = 3600
 DEFAULT_FROM_EMAIL  = f"Extintores REXFIRE <{os.getenv('EMAIL_HOST_USER', 'extintoresrexfire@gmail.com')}>"
