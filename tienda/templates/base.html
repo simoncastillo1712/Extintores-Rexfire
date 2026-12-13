@@ -220,19 +220,6 @@
             </div>
             {% endif %}
 
-            <!-- CARRITO (persiste en todas las páginas cuando hay ítems) -->
-            {% if carrito_total_items_global > 0 %}
-            <div class="d-flex align-items-center justify-content-between gap-2 bg-light border border-success rounded-3 px-3 py-2 mb-3">
-                <span class="text-success fw-semibold" style="font-size:0.92rem;">
-                    <i class="bi bi-cart3"></i>
-                    {{ carrito_total_items_global }} producto{% if carrito_total_items_global != 1 %}s{% endif %} en tu carrito
-                </span>
-                <a href="{% url 'ver_carrito' %}" class="btn btn-success btn-sm">
-                    <i class="bi bi-arrow-right-circle"></i> Ver carrito
-                </a>
-            </div>
-            {% endif %}
-
             {% block contenido%}
             {% endblock %}
         </section>
