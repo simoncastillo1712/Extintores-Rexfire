@@ -10,7 +10,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=13">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=14">
 </head>
 
 <body>
@@ -21,6 +21,10 @@
                 <div class="container-fluid px-3">
                     <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{% url 'inicio' %}">
                         <img src="{% static 'img/Logo sin fondo.png' %}" alt="Rexfire Logo" style="height:36px;"> Extintores Rexfire
+                    </a>
+                    <a href="{% url 'ver_carrito' %}" class="nav-cart-link ms-auto me-2 order-lg-last position-relative text-decoration-none" aria-label="Ver carrito">
+                        <i class="bi bi-cart3 fs-4"></i>
+                        <span class="carrito-badge position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {% if not carrito_total_items_global %}d-none{% endif %}">{{ carrito_total_items_global }}</span>
                     </a>
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                         data-bs-target="#navbarNavAltMarkup" aria-controls="navbarNavAltMarkup" aria-expanded="false"
@@ -292,7 +296,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous">
         </script>
-    <script src="{% static 'js/script.js' %}?v=12"></script>
+    <script src="{% static 'js/script.js' %}?v=13"></script>
 </body>
 
 </html>

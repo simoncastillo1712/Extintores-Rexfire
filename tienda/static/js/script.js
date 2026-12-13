@@ -11,7 +11,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const modalProductoEspecificaciones = document.getElementById('modalProductoEspecificaciones');
     const modalProductoRecomendado = document.getElementById('modalProductoRecomendado');
     const modalFeedback = document.getElementById('modalFeedback');
-    const carritoBadge = document.getElementById('carritoBadge');
     let productoSeleccionadoId = null;
 
     if (!modal) return;
@@ -31,10 +30,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function actualizarBadgeCarrito(totalItems) {
-        if (!carritoBadge) return;
         const total = parseInt(totalItems, 10) || 0;
-        carritoBadge.textContent = total;
-        total > 0 ? carritoBadge.classList.remove('d-none') : carritoBadge.classList.add('d-none');
+        document.querySelectorAll('.carrito-badge').forEach(function (b) {
+            b.textContent = total;
+            b.classList.toggle('d-none', total <= 0);
+        });
     }
 
     function formatCLP(n) {

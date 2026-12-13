@@ -1073,9 +1073,16 @@ section.my-5 {
 @media (max-width: 768px) {
   /* Hero overlay en móvil: ajuste de margen */
   .hero-overlay-text {
-    margin: 0 12px 12px 12px;
+    margin: 0 8px 8px 8px;
     max-width: 100%;
+    padding: 0.5rem 0.7rem;
+    border-radius: 10px;
+    background: linear-gradient(120deg, rgba(0,0,0,.45), rgba(0,0,0,.1));
   }
+  .hero-overlay-text h2 { font-size: 1.1rem; margin-bottom: 0.15rem !important; }
+  .hero-overlay-text p { font-size: 0.78rem; line-height: 1.25; }
+  .hero-overlay-text .badge { margin-bottom: 0.3rem !important; }
+  .hero-overlay-text .badge h6 { font-size: 0.65rem; margin: 0; }
   .hero-overlay-text_LEGACY {
     position: static;
     margin-top: 0.75rem;
