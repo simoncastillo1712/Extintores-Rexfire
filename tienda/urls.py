@@ -22,6 +22,8 @@ urlpatterns = [
         template_name='auth/password_reset_complete.html',
     ), name='password_reset_complete'),
 
+    path('flow/confirmacion/', views.flow_confirmacion, name='flow_confirmacion'),
+    path('flow/retorno/', views.flow_retorno, name='flow_retorno'),
     path('whatsapp/webhook/', views.webhook_whatsapp, name='webhook_whatsapp'),
     path('agregar_rapido/<int:producto_id>/', views.agregar_rapido, name='agregar_rapido'),
     path('agregar_multiples/', views.agregar_multiples, name='agregar_multiples'),

@@ -6,7 +6,8 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from django.db.models import Q, Max
 from django.core.paginator import Paginator
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
+from django.views.decorators.csrf import csrf_exempt
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.contrib import messages
@@ -78,9 +79,11 @@ def _calcular_despacho(venta, despacho_det, neto):
         return DESPACHO_PRECIO_NETO, 'cobro'
     return None, 'sin_despacho'
 
-from .models import Categoria, Producto, Cliente, Proveedor, Venta, DetalleVenta, Boleta, Factura, Vendedor, VentaVendedor, ConversacionWhatsapp, ConversacionEstado, EtiquetaProducto, ConfiguracionEtiqueta, SeguimientoCliente
+from .models import FlowPago, Categoria, Producto, Cliente, Proveedor, Venta, DetalleVenta, Boleta, Factura, Vendedor, VentaVendedor, ConversacionWhatsapp, ConversacionEstado, EtiquetaProducto, ConfiguracionEtiqueta, SeguimientoCliente
 from .forms import CategoriaForm, ProductoForm, ClienteForm, ProveedorForm, VendedorForm, ClientePerfilForm, CompraRapidaForm
 from .acceso_cliente import buscar_cliente_por_rut, rut_formateado
+from . import flow
+from django.db import transaction
 
 
 def _confirmar_venta(venta, cliente, vendedor_obj, neto):
@@ -1050,6 +1053,9 @@ def checkout(request):
             except IntegrityError:  # dos compras simultáneas con el mismo RUT nuevo
                 cliente = buscar_cliente_por_rut(datos['rut_cliente'])
 
+        if flow.habilitado():
+            return _checkout_con_flow(request, cliente, items, neto, total)
+
         origen = request.session.pop('carrito_origen', 'web')
         venta = Venta(fecha=timezone.now(), total=total, tipo_documento='boleta', origen=origen)
         venta.save()
@@ -1097,6 +1103,128 @@ def checkout(request):
         'instalacion_id': instalacion_id,
         'capacitacion_id': capacitacion_id,
     })
+
+
+#####################################
+#  PAGO EN LÍNEA (FLOW)
+#####################################
+
+def _checkout_con_flow(request, cliente, items, neto, total):
+    """Crea la venta como 'por_pagar' y redirige al cliente a pagar en Flow.
+    La venta se confirma (boleta + comisión) solo cuando Flow avisa el pago."""
+    origen = request.session.get('carrito_origen', 'web')
+    try:
+        with transaction.atomic():
+            venta = Venta(fecha=timezone.now(), total=total, tipo_documento='boleta',
+                          origen=origen, estado='por_pagar', id_cliente=cliente)
+            venta.save()
+            for item in items:
+                DetalleVenta(
+                    id_venta=venta, id_producto=item['producto'], cantidad=item['cantidad'],
+                    precio_unitario=item['precio_unit'], subtotal=item['subtotal'],
+                ).save()
+            pago = FlowPago.objects.create(
+                venta=venta, commerce_order=f'REX-{venta.id_venta}', monto=total, neto=neto,
+            )
+            url_pago, token, flow_order = flow.crear_pago(
+                orden=pago.commerce_order,
+                asunto=f'Compra REXFIRE #{venta.id_venta}',
+                monto=total,
+                email=cliente.email,
+                url_confirmacion=f'{settings.SITE_URL}{reverse("flow_confirmacion")}',
+                url_retorno=f'{settings.SITE_URL}{reverse("flow_retorno")}',
+            )
+            pago.token, pago.flow_order = token, flow_order
+            pago.save(update_fields=['token', 'flow_order', 'actualizado'])
+    except flow.FlowError:
+        import logging
+        logging.getLogger(__name__).exception('Error al crear el pago en Flow')
+        messages.error(request, 'No pudimos iniciar el pago en línea. Intenta nuevamente en unos minutos.')
+        return redirect('checkout')
+    return redirect(url_pago)
+
+
+def _procesar_pago_flow(pago):
+    """Consulta a Flow el estado real del pago y, si está pagado, cierra la venta.
+    Es idempotente: Flow puede avisar varias veces y el cliente puede recargar la página."""
+    datos = flow.estado_pago(pago.token)
+    estado_flow = int(datos.get('status', 0))
+    with transaction.atomic():
+        pago = FlowPago.objects.select_for_update().select_related('venta').get(pk=pago.pk)
+        if estado_flow == flow.PAGADO:
+            if int(float(datos.get('amount', 0))) != pago.monto:
+                raise flow.FlowError(f'Monto inconsistente en {pago.commerce_order}')
+            if pago.estado != 'pagado':
+                pago.estado = 'pagado'
+                pago.flow_order = datos.get('flowOrder') or pago.flow_order
+                pago.save(update_fields=['estado', 'flow_order', 'actualizado'])
+                venta = pago.venta
+                if venta.estado != 'confirmada':
+                    ultimo = Boleta.objects.aggregate(m=Max('numero_boleta'))['m'] or 0
+                    Boleta(id_venta=venta, numero_boleta=ultimo + 1, fecha_emision=timezone.now()).save()
+                    cliente = venta.id_cliente
+                    VentaVendedor(
+                        id_venta=venta, id_vendedor=None,
+                        id_cliente=cliente.id_cliente if cliente else None,
+                        nombre_cliente=cliente.razon_social if cliente else None,
+                        neto=pago.neto, comision=0,
+                    ).save()
+                    venta.estado = 'confirmada'
+                    venta.save(update_fields=['estado'])
+        elif estado_flow in (flow.RECHAZADO, flow.ANULADO) and pago.estado == 'pendiente':
+            pago.estado = 'rechazado' if estado_flow == flow.RECHAZADO else 'anulado'
+            pago.save(update_fields=['estado', 'actualizado'])
+    return pago
+
+
+@csrf_exempt
+@require_POST
+def flow_confirmacion(request):
+    """Webhook servidor-a-servidor: Flow envía el token del pago por POST."""
+    token = request.POST.get('token', '')
+    pago = FlowPago.objects.filter(token=token).first() if token else None
+    if pago is None:
+        return HttpResponse(status=404)
+    try:
+        _procesar_pago_flow(pago)
+    except flow.FlowError:
+        import logging
+        logging.getLogger(__name__).exception('Error al procesar confirmación de Flow')
+        return HttpResponse(status=500)  # Flow reintentará
+    return HttpResponse('OK')
+
+
+@csrf_exempt
+def flow_retorno(request):
+    """A donde vuelve el cliente tras pagar. Flow llega por POST (sin cookie de sesión),
+    así que se redirige a un GET para recuperar la sesión y mostrar el resultado."""
+    token = request.POST.get('token') or request.GET.get('token', '')
+    if request.method == 'POST':
+        return redirect(f'{reverse("flow_retorno")}?{urlencode({"token": token})}')
+
+    pago = FlowPago.objects.select_related('venta').filter(token=token).first() if token else None
+    if pago is None:
+        messages.error(request, 'No encontramos ese pago.')
+        return redirect('ver_carrito')
+    try:
+        pago = _procesar_pago_flow(pago)
+    except flow.FlowError:
+        messages.warning(request, 'Estamos verificando tu pago. Si ya se descontó, recibirás tu boleta en breve.')
+        return redirect('inicio')
+
+    if pago.estado == 'pagado':
+        request.session['carrito'] = {}
+        request.session['carrito_regalos'] = {}
+        autorizadas = request.session.get('ventas_autorizadas', [])
+        request.session['ventas_autorizadas'] = (autorizadas + [pago.venta_id])[-20:]
+        request.session.modified = True
+        messages.success(request, '¡Pago recibido! Aquí está tu boleta.')
+        return redirect('ver_cotizacion', venta_id=pago.venta_id)
+    if pago.estado == 'pendiente':
+        messages.info(request, 'Tu pago aún está pendiente de confirmación.')
+        return redirect('inicio')
+    messages.error(request, 'El pago no se completó. Tu carrito sigue guardado, puedes intentarlo de nuevo.')
+    return redirect('checkout')
 
 
 #####################################

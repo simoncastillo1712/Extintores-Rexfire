@@ -208,6 +208,7 @@ class Venta(models.Model):
     ORIGENES = [('web', 'Web'), ('chatbot', 'Chatbot'), ('directo', 'Venta directa')]
     ESTADOS = [
         ('cotizacion', 'Cotización pendiente'),
+        ('por_pagar', 'Pendiente de pago'),
         ('confirmada', 'Venta confirmada'),
     ]
     VALIDEZ_COTIZACION_DIAS = 7
@@ -405,3 +406,27 @@ class SeguimientoCliente(models.Model):
 
     def __str__(self):
         return f'{self.cliente.razon_social} - {self.get_tipo_display()} - {self.get_estado_display()}'
+
+
+class FlowPago(models.Model):
+    """Intento de pago en Flow asociado a una venta."""
+    ESTADOS = [('pendiente', 'Pendiente'), ('pagado', 'Pagado'),
+               ('rechazado', 'Rechazado'), ('anulado', 'Anulado')]
+
+    venta          = models.ForeignKey(
+        'Venta', models.CASCADE, db_column='id_venta', db_constraint=False, related_name='pagos_flow',
+    )
+    commerce_order = models.CharField(max_length=40, unique=True)
+    token          = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    flow_order     = models.BigIntegerField(null=True, blank=True)
+    monto          = models.IntegerField()
+    neto           = models.IntegerField()
+    estado         = models.CharField(max_length=10, choices=ESTADOS, default='pendiente')
+    creado         = models.DateTimeField(auto_now_add=True)
+    actualizado    = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'flow_pago'
+
+    def __str__(self):
+        return f'{self.commerce_order} ({self.estado})'

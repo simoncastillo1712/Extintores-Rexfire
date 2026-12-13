@@ -131,6 +131,14 @@ TWILIO_ACCOUNT_SID   = os.getenv('TWILIO_ACCOUNT_SID',   '')
 TWILIO_AUTH_TOKEN    = os.getenv('TWILIO_AUTH_TOKEN',     '')
 TWILIO_WHATSAPP_FROM = os.getenv('TWILIO_WHATSAPP_FROM',  '')
 
+# Flow (pagos). Sin las dos claves, el checkout sigue funcionando como antes (sin pago en línea).
+# Sandbox: https://sandbox.flow.cl/api  |  Producción: https://www.flow.cl/api
+FLOW_API_KEY    = os.getenv('FLOW_API_KEY', '')
+FLOW_SECRET_KEY = os.getenv('FLOW_SECRET_KEY', '')
+FLOW_BASE_URL   = os.getenv('FLOW_BASE_URL', 'https://sandbox.flow.cl/api').rstrip('/')
+# URL pública del sitio: Flow debe poder alcanzar /flow/confirmacion/ desde internet
+SITE_URL        = os.getenv('SITE_URL', 'https://extintoresrexfire.cl').rstrip('/')
+
 EMAIL_HOST          = 'smtp.gmail.com'
 EMAIL_PORT          = 587
 EMAIL_USE_TLS       = True
