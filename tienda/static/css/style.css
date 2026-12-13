@@ -1109,12 +1109,12 @@ section.my-5 {
 }
 
 /* Navbar: logo grande sin texto, carrito + hamburguesa en una sola fila */
-.navbar .brand-logo { height: 52px; width: auto; }
+.navbar .brand-logo { height: 64px; width: auto; }
 .navbar .nav-cart-link { color: var(--primary); line-height: 1; }
 .navbar .nav-cart-link:hover { color: var(--primary-dark); }
 .navbar .nav-cart-link .carrito-badge { font-size: .65rem; }
 @media (max-width: 991.98px) {
   .navbar .container-fluid { flex-wrap: wrap; align-items: center; }
   .navbar .navbar-brand { margin-right: 0; }
-  .navbar .brand-logo { height: 60px; }
+  .navbar .brand-logo { height: 76px; }
 }
