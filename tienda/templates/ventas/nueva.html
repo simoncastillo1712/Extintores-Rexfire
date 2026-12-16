@@ -121,15 +121,24 @@
             <label class="form-label fw-semibold">Nombre / Razón Social <span class="text-danger">*</span></label>
             <input type="text" name="nuevo_nombre" class="form-control" placeholder="Juan Pérez o Empresa S.A.">
           </div>
-          <div class="col-md-5">
+          <div class="col-md-8">
             <label class="form-label">Dirección</label>
-            <input type="text" name="nuevo_direccion" class="form-control" placeholder="Calle 123, Ciudad">
+            <input type="text" name="nuevo_direccion" class="form-control" placeholder="Calle 123">
           </div>
-          <div class="col-md-3">
+          <div class="col-md-4">
+            <label class="form-label">Comuna</label>
+            <select name="nuevo_comuna" class="form-control">
+              <option value="">-- Seleccione comuna --</option>
+              {% for comuna in comunas %}
+              <option value="{{ comuna }}">{{ comuna }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
             <label class="form-label">Teléfono</label>
             <input type="text" name="nuevo_telefono" class="form-control" placeholder="+569 XXXX XXXX">
           </div>
-          <div class="col-md-4">
+          <div class="col-md-6">
             <label class="form-label">Correo</label>
             <input type="email" name="nuevo_email" class="form-control" placeholder="correo@ejemplo.cl">
           </div>

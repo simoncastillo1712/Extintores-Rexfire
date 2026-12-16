@@ -41,6 +41,7 @@ class Cliente(models.Model):
     rut_cliente = models.CharField(unique=True, max_length=15)
     razon_social = models.CharField(max_length=100)
     direccion = models.CharField(max_length=150, blank=True, null=True)
+    comuna = models.CharField(max_length=50, blank=True, null=True)
     telefono = models.CharField(max_length=20, blank=True, null=True)
     email = models.CharField(max_length=100, blank=True, null=True)
     contacto_empresa = models.CharField(

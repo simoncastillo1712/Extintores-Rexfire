@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth.models import User
+from .comunas import COMUNAS_RM
 from .models import Categoria, Producto, Cliente, Proveedor, Vendedor
 
 class CategoriaForm(forms.ModelForm):
@@ -57,6 +58,7 @@ class ClienteForm(forms.ModelForm):
             'rut_cliente',
             'razon_social',
             'direccion',
+            'comuna',
             'telefono',
             'email',
             'contacto_empresa',
@@ -69,6 +71,7 @@ class ClienteForm(forms.ModelForm):
             'direccion':'Dirección: ',
             'telefono' : 'Teléfono: ',
             'email':'Correo Electronico',
+            'comuna': 'Comuna: ',
             'contacto_empresa': 'Contacto (en caso de ser empresa): ',
             'fecha_ultimo_trabajo': 'Fecha del último trabajo realizado: ',
         }
@@ -80,6 +83,10 @@ class ClienteForm(forms.ModelForm):
             'telefono': forms.TextInput(attrs={'class': 'form-control'}),
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
             'contacto_empresa': forms.TextInput(attrs={'class': 'form-control'}),
+            'comuna': forms.Select(
+                attrs={'class': 'form-control'},
+                choices=[('', '-- Seleccione comuna --')] + [(c, c) for c in COMUNAS_RM],
+            ),
             'fecha_ultimo_trabajo': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
         }
 

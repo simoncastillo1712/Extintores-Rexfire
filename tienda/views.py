@@ -80,6 +80,7 @@ def _calcular_despacho(venta, despacho_det, neto):
     return None, 'sin_despacho'
 
 from .models import FlowPago, Categoria, Producto, Cliente, Proveedor, Venta, DetalleVenta, Boleta, Factura, Vendedor, VentaVendedor, ConversacionWhatsapp, ConversacionEstado, EtiquetaProducto, ConfiguracionEtiqueta, SeguimientoCliente
+from .comunas import COMUNAS_RM
 from .forms import CategoriaForm, ProductoForm, ClienteForm, ProveedorForm, VendedorForm, ClientePerfilForm, CompraRapidaForm
 from .acceso_cliente import buscar_cliente_por_rut, rut_formateado
 from . import flow
@@ -752,6 +753,7 @@ def nueva_venta(request):
             messages.error(request, 'Indica el medio de pago: Efectivo, Tarjeta o Transferencia.')
             return render(request, 'ventas/nueva.html', {
                 'clientes': Cliente.objects.all().order_by('razon_social'),
+                'comunas': COMUNAS_RM,
                 'productos': _productos_venta_ordenados(),
                 'vendedores': Vendedor.objects.filter(activo=True).order_by('nombre'),
             })
@@ -771,6 +773,7 @@ def nueva_venta(request):
                     defaults={
                         'razon_social': nombre,
                         'direccion': request.POST.get('nuevo_direccion', '').strip() or None,
+                        'comuna': request.POST.get('nuevo_comuna', '').strip() or None,
                         'telefono': request.POST.get('nuevo_telefono', '').strip() or None,
                         'email': request.POST.get('nuevo_email', '').strip() or None,
                         'fecha_registro': timezone.now(),
@@ -795,6 +798,7 @@ def nueva_venta(request):
             messages.error(request, 'Debe agregar al menos un producto o servicio.')
             return render(request, 'ventas/nueva.html', {
                 'clientes': Cliente.objects.all().order_by('razon_social'),
+                'comunas': COMUNAS_RM,
                 'productos': _productos_venta_ordenados(),
             })
 
@@ -819,6 +823,7 @@ def nueva_venta(request):
             messages.error(request, 'No se encontraron productos válidos.')
             return render(request, 'ventas/nueva.html', {
                 'clientes': Cliente.objects.all().order_by('razon_social'),
+                'comunas': COMUNAS_RM,
                 'productos': _productos_venta_ordenados(),
             })
 
@@ -878,6 +883,7 @@ def nueva_venta(request):
     # GET
     return render(request, 'ventas/nueva.html', {
         'clientes': Cliente.objects.all().order_by('razon_social'),
+        'comunas': COMUNAS_RM,
         'productos': _productos_venta_ordenados(),
         'vendedores': Vendedor.objects.filter(activo=True).order_by('nombre'),
     })
